@@ -28,16 +28,32 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Use preinstalled Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> $GITHUB_ENV
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          # 关键修改：AGP 9.1 需要至少 Gradle 9.3.1
           gradle-version: '9.3.1'
+
+      - name: Fix Gradle wrapper and clean cache
+        working-directory: android_proj
+        run: |
+          # 强制更新 wrapper 配置为 Gradle 9.3.1
+          find . -name "gradle-wrapper.properties" -exec sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|' {} \;
+          # 清理可能残留的旧缓存
+          rm -rf ~/.gradle/caches
+          echo "Wrapper and cache updated."
 
       - name: Build Debug APK
         working-directory: android_proj
         run: |
-          # 使用 GitHub 运行器预装的 Android SDK，无需 setup-android 步骤
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleDebug --no-daemon --stacktrace
 
