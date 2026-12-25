@@ -28,27 +28,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Update Gradle Wrapper to 9.1.0
+      - name: Update Gradle Wrapper to 9.6.0
         working-directory: android_proj
         run: |
-          # 查找 gradle-wrapper.properties 并更新 distributionUrl
           WRAPPER_FILE=$(find . -name "gradle-wrapper.properties" | head -n 1)
-          echo "Found wrapper file: $WRAPPER_FILE"
           if [ -n "$WRAPPER_FILE" ]; then
-            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.1.0-bin.zip|' "$WRAPPER_FILE"
-            echo "Updated distributionUrl to 9.1.0"
-            cat "$WRAPPER_FILE"
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-bin.zip|' "$WRAPPER_FILE"
+            echo "Updated distributionUrl to 9.6.0"
           else
-            echo "gradle-wrapper.properties not found! Generating wrapper..."
-            # 如果项目没有 wrapper 文件，可以尝试用系统 gradle 生成
-            gradle wrapper --gradle-version 9.1.0
+            gradle wrapper --gradle-version 9.6.0
           fi
 
       - name: Build Debug APK
         working-directory: android_proj
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          # 关键修改：使用 ./gradlew 替代 gradle
           ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
