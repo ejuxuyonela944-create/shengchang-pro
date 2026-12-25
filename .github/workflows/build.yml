@@ -28,24 +28,28 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          # 关键修改：升级到 AGP 9.1.x 要求的 9.3.1 版本
-          gradle-version: '9.3.1'
-
-      - name: Update Gradle Wrapper
+      - name: Update Gradle Wrapper to 9.1.0
         working-directory: android_proj
         run: |
-          # 强制同步 wrapper 配置，避免残留旧版本设置
-          find . -name "gradle-wrapper.properties" -exec sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|' {} \;
-          echo "Gradle wrapper updated to 9.3.1"
+          # 查找 gradle-wrapper.properties 并更新 distributionUrl
+          WRAPPER_FILE=$(find . -name "gradle-wrapper.properties" | head -n 1)
+          echo "Found wrapper file: $WRAPPER_FILE"
+          if [ -n "$WRAPPER_FILE" ]; then
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.1.0-bin.zip|' "$WRAPPER_FILE"
+            echo "Updated distributionUrl to 9.1.0"
+            cat "$WRAPPER_FILE"
+          else
+            echo "gradle-wrapper.properties not found! Generating wrapper..."
+            # 如果项目没有 wrapper 文件，可以尝试用系统 gradle 生成
+            gradle wrapper --gradle-version 9.1.0
+          fi
 
       - name: Build Debug APK
         working-directory: android_proj
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          gradle assembleDebug --no-daemon --stacktrace
+          # 关键修改：使用 ./gradlew 替代 gradle
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         if: always()
