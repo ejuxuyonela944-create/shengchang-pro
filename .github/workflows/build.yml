@@ -28,28 +28,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Use preinstalled Android SDK
-        run: |
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=$SDK_DIR" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> $GITHUB_ENV
-          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          fi
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
+          # 关键修改：升级到 AGP 9.1.x 要求的 9.3.1 版本
           gradle-version: '9.3.1'
 
-      - name: Fix Gradle wrapper and clean cache
+      - name: Update Gradle Wrapper
         working-directory: android_proj
         run: |
-          # 强制更新 wrapper 配置为 Gradle 9.3.1
+          # 强制同步 wrapper 配置，避免残留旧版本设置
           find . -name "gradle-wrapper.properties" -exec sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|' {} \;
-          # 清理可能残留的旧缓存
-          rm -rf ~/.gradle/caches
-          echo "Wrapper and cache updated."
+          echo "Gradle wrapper updated to 9.3.1"
 
       - name: Build Debug APK
         working-directory: android_proj
